@@ -197,8 +197,12 @@ em{font-style:normal;color:var(--orange)}
 .option-block{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:15px 0;margin-bottom:18px}
 .option-group+.option-group{margin-top:18px}
 .option-title{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;margin-bottom:10px}
+.option-title.is-size{font-size:14px;font-weight:800;color:var(--orange);letter-spacing:.02em;text-transform:none;margin-bottom:12px}
 .option-row{display:flex;gap:8px;flex-wrap:wrap}
 .option-row button{min-height:42px;border:1px solid var(--line);background:transparent;padding:9px 14px;font-size:12px}
+.option-row.is-size{flex-wrap:nowrap}
+.option-row.is-size button{flex:1;min-height:52px;font-size:16px;font-weight:800;letter-spacing:.01em;padding:12px 8px;border-width:2px}
+.option-row.is-size button.active{background:var(--ink);color:var(--cream);border-color:var(--ink)}
 .option-row button.active{background:var(--ink);color:var(--cream)}
 .addon-check{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--brown);cursor:pointer}.addon-check input{width:18px;height:18px;accent-color:var(--orange)}.addon-check strong{color:var(--orange);font-size:12px}
 .field-label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;margin:14px 0 6px}
@@ -252,6 +256,10 @@ fieldset{border:0;padding:0;margin:14px 0}
   .footer-inner{flex-direction:row;justify-content:space-between;align-items:center}
 }
 
+@media(max-width:400px){
+  .option-row.is-size{gap:6px}
+  .option-row.is-size button{font-size:14px;padding:10px 4px}
+}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}
 }
