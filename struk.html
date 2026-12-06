@@ -169,15 +169,15 @@
       ops.push({image:logo,dy:y,x:Math.round((W-lw)/2),w:lw,h:lh});
       y+=lh+10;
     }
-    text('KOPI KIWARI TIKULON',F(21,800),{align:'center',x:W/2});
-    text('TIKULON · SINCE 2025',F(10,600),{align:'center',x:W/2});
+    text('KOPI KIWARI TIKULON',F(22,800),{align:'center',x:W/2});
+    text('TIKULON · SINCE 2025',F(11,600),{align:'center',x:W/2});
     rule(10,24);
 
-    text('STRUK PESANAN',F(12,800),{align:'center',x:W/2});
+    text('STRUK PESANAN',F(13,800),{align:'center',x:W/2});
     gap(4);
-    ops.push({line:formatDate(order.ts),x:PAD,dy:y,font:F(11,400)});
-    ops.push({line:orderCode(order),x:W-PAD,dy:y,font:F(11,700),align:'right'});
-    y+=Math.round(11*1.35);
+    ops.push({line:formatDate(order.ts),x:PAD,dy:y,font:F(12,400)});
+    ops.push({line:orderCode(order),x:W-PAD,dy:y,font:F(12,700),align:'right'});
+    y+=Math.round(12*1.35);
     rule(8,22);
 
     (order.items||[]).forEach((item,index)=>{
@@ -185,37 +185,37 @@
       const base=item.base==null?0:item.base;
       const extra=item.extra||0;
       const name=item.name+(item.variant?' ('+item.variant+')':'');
-      text(name,F(15,700));
+      text(name,F(17,700));
       gap(3);
-      ops.push({amount:`${qty} x ${money(base)}`,amountValue:money(base*qty),font:F(12,400),dy:y});
-      y+=Math.round(12*1.35);
+      ops.push({amount:`${qty} x ${money(base)}`,amountValue:money(base*qty),font:F(14,400),dy:y});
+      y+=Math.round(14*1.35);
       if(extra){
-        ops.push({amount:'Extra espresso shot',amountValue:'+'+money(extra*qty),font:F(11,400),dy:y});
-        y+=Math.round(11*1.35);
+        ops.push({amount:'Extra espresso shot',amountValue:'+'+money(extra*qty),font:F(12,400),dy:y});
+        y+=Math.round(12*1.35);
       }
       if(item.requests&&item.requests.length){
-        text('• '+item.requests.join(' · '),F(11,400),{x:PAD+4,width:INNER-4});
+        text('• '+item.requests.join(' · '),F(12,400),{x:PAD+4,width:INNER-4});
       }
       gap(index<(order.items.length-1)?14:6);
     });
 
     rule(12,26);
-    ops.push({amount:'TOTAL',amountValue:money(order.total),font:F(18,800),dy:y,strong:true});
-    y+=Math.round(18*1.35)+4;
-    text(order.payment||'-',F(12,400));
+    ops.push({amount:'TOTAL',amountValue:money(order.total),font:F(20,800),dy:y,strong:true});
+    y+=Math.round(20*1.35)+4;
+    text(order.payment||'-',F(13,400));
     rule(20,24);
 
-    text('PENERIMA',F(10,800));
+    text('PENERIMA',F(11,800));
     gap(8);
     const kv=(label,value)=>{
       if(!value) return;
-      const labelFont=F(11,700), valueFont=F(11,400), col=62;
+      const labelFont=F(12,700), valueFont=F(12,400), col=66;
       const lines=wrap(value,valueFont,INNER-col);
       ops.push({kvLabel:label,labelFont,dy:y});
       lines.forEach((line,index)=>{
-        ops.push({line,x:PAD+col,dy:y+(index*Math.round(11*1.35)),font:valueFont,align:'left'});
+        ops.push({line,x:PAD+col,dy:y+(index*Math.round(12*1.35)),font:valueFont,align:'left'});
       });
-      y+=Math.max(Math.round(11*1.35),lines.length*Math.round(11*1.35));
+      y+=Math.max(Math.round(12*1.35),lines.length*Math.round(12*1.35));
       y+=3;
     };
     kv('Nama',order.customer&&order.customer.name);
@@ -224,7 +224,7 @@
     kv('Catatan',order.customer&&order.customer.note);
 
     rule(18,26);
-    text('Terima kasih sudah ngopi!',F(12,800),{align:'center',x:W/2});
+    text('Terima kasih sudah ngopi!',F(13,800),{align:'center',x:W/2});
     text('Simpan struk ini sebagai bukti pesanan.',F(10,400),{align:'center',x:W/2});
     gap(4);
     text('WA 0819-1248-2655 · Kopi Kiwari Tikulon',F(10,700),{align:'center',x:W/2});
