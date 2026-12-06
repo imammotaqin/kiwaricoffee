@@ -66,17 +66,41 @@
     total:59000
   };
 
-  function decode(value){
+  function b64ToBytes(value){
     const b64=value.replace(/-/g,'+').replace(/_/g,'/');
     const bin=atob(b64);
-    const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));
-    return JSON.parse(new TextDecoder().decode(bytes));
+    return Uint8Array.from(bin,c=>c.charCodeAt(0));
   }
 
-  function readOrder(){
+  function normalize(d){
+    if(d && d.t!==undefined){
+      return {
+        ts:d.t,
+        customer:{name:(d.c||[])[0]||'',phone:(d.c||[])[1]||'',address:(d.c||[])[2]||'',note:(d.c||[])[3]||''},
+        payment:d.m||'-',
+        total:d.o||0,
+        items:(d.i||[]).map(row=>({name:row[0],variant:row[1],base:row[2],extra:row[3],qty:row[4],requests:row.slice(5)}))
+      };
+    }
+    return d;
+  }
+
+  async function inflate(bytes){
+    if(typeof DecompressionStream==='undefined') throw new Error('no DecompressionStream');
+    const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    const buf=await new Response(stream).arrayBuffer();
+    return new Uint8Array(buf);
+  }
+
+  async function readOrder(){
     const raw=new URLSearchParams(location.search).get('d');
     if(!raw) return {order:null};
-    try{ return {order:decode(raw)}; }catch(error){ return {order:null,error}; }
+    try{
+      const flag=raw[0];
+      if(flag==='1'){ const inflated=await inflate(b64ToBytes(raw.slice(2))); return {order:normalize(JSON.parse(new TextDecoder().decode(inflated)))}; }
+      if(flag==='0'){ return {order:normalize(JSON.parse(new TextDecoder().decode(b64ToBytes(raw.slice(2)))))}; }
+      return {order:normalize(JSON.parse(new TextDecoder().decode(b64ToBytes(raw))))};
+    }catch(error){ return {order:null,error}; }
   }
 
   function loadLogo(){
@@ -272,17 +296,19 @@
     return target;
   }
 
-  const {order}=readOrder();
-  const data=order||sampleData;
-  if(!order){ document.querySelector('[data-sample-note]').hidden=false; }
+  let currentData=sampleData;
 
   const canvas=document.getElementById('receipt');
-  render(data).catch(()=>{});
+  (async function(){
+    const {order}=await readOrder();
+    if(order){ currentData=order; } else { document.querySelector('[data-sample-note]').hidden=false; }
+    render(currentData).catch(()=>{});
+  })();
 
   document.querySelector('[data-download]').addEventListener('click',()=>{
     if(canvas.dataset.ready!=='true') return;
     const link=document.createElement('a');
-    link.download='struk-kiwari-'+orderCode(data).toLowerCase()+'.png';
+    link.download='struk-kiwari-'+orderCode(currentData).toLowerCase()+'.png';
     link.href=canvas.toDataURL('image/png');
     document.body.appendChild(link); link.click(); link.remove();
   });
@@ -296,7 +322,7 @@
       if(canvas.dataset.ready!=='true') return;
       canvas.toBlob(blob=>{
         if(!blob) return;
-        const file=new File([blob],'struk-kiwari-'+orderCode(data).toLowerCase()+'.png',{type:'image/png'});
+        const file=new File([blob],'struk-kiwari-'+orderCode(currentData).toLowerCase()+'.png',{type:'image/png'});
         if(navigator.canShare({files:[file]})){
           navigator.share({files:[file],title:'Struk Kopi Kiwari Tikulon'}).catch(()=>{});
         }else{
