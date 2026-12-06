@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Struk · Kopi Kiwari Tikulon</title>
+<style>
+  :root{--ink:#171311;--brown:#4b3024;--cream:#f5ecdc;--orange:#a84817}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--cream);color:var(--ink);font-family:"DM Sans",system-ui,-apple-system,sans-serif}
+  .sheet{max-width:430px;margin:0 auto;padding:22px 16px 40px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+  .top h1{font-size:16px;margin:0;letter-spacing:.02em}
+  .top a{color:var(--brown);font-size:12px;text-decoration:none;border-bottom:1px solid currentColor}
+  .paper{background:#fff;padding:10px;box-shadow:0 10px 40px rgba(23,19,17,.14);display:flex;justify-content:center}
+  #receipt{display:block;width:100%;max-width:384px;height:auto;image-rendering:pixelated}
+  .actions{display:grid;gap:10px;margin-top:18px}
+  .btn{border:1px solid var(--ink);background:transparent;color:var(--ink);font:700 14px/1 "DM Sans",system-ui,sans-serif;padding:15px 16px;cursor:pointer;min-height:50px}
+  .btn.primary{background:var(--orange);border-color:var(--orange);color:#fff}
+  .btn:active{transform:translateY(1px)}
+  .hint{font-size:12px;line-height:1.5;color:var(--brown);margin:14px 0 0}
+  .hint b{color:var(--ink)}
+  .sample{margin:10px 0 0;font-size:12px;color:var(--orange)}
+  @media print{
+    @page{size:58mm auto;margin:0}
+    body{background:#fff}
+    .sheet{max-width:none;padding:0;margin:0}
+    .top,.actions,.hint,.sample{display:none!important}
+    .paper{box-shadow:none;padding:0;display:block}
+    #receipt{width:58mm;max-width:none}
+  }
+</style>
+</head>
+<body>
+<main class="sheet">
+  <div class="top">
+    <h1>Struk pesanan</h1>
+    <a href="./">Menu</a>
+  </div>
+  <div class="paper"><canvas id="receipt" width="384" height="600" aria-label="Struk pesanan Kopi Kiwari Tikulon"></canvas></div>
+  <p class="sample" hidden data-sample-note>Ini contoh struk. Link struk asli otomatis ikut di pesan WhatsApp saat pelanggan checkout.</p>
+  <div class="actions">
+    <button class="btn primary" type="button" data-download>Download gambar struk</button>
+    <button class="btn" type="button" data-share hidden>Bagikan ke aplikasi printer</button>
+    <button class="btn" type="button" data-print>Cetak / Print</button>
+  </div>
+  <p class="hint">Di HP: tap <b>Download gambar struk</b> (atau <b>Bagikan ke aplikasi printer</b>), lalu cetak gambarnya. Pilih kertas <b>58 mm</b> dan jangan di-scale (fit to width).</p>
+</main>
+
+<script>
+(function(){
+  const W=384, PAD=16, INNER=W-PAD*2;
+  const F=(size,weight)=>(weight||400)+' '+size+'px "DM Sans",Arial,Helvetica,sans-serif';
+  const fontSize=font=>{const match=String(font).match(/(\d+(?:\.\d+)?)px/);return match?parseFloat(match[1]):12};
+  const money=v=>'Rp '+new Intl.NumberFormat('id-ID').format(Math.round(v||0));
+
+  const sampleData={
+    ts:Date.now(),
+    customer:{name:'Kiel',phone:'6281912482655',address:'B2/11, Tikulon',note:'Pencet bel, simpan depan'},
+    payment:'Cash - Uang Pas',
+    items:[
+      {name:'Kiwarabica',variant:'Regular',base:17000,extra:5000,qty:1,requests:['Gula normal']},
+      {name:'Kilatte',variant:'Upsize',base:18000,extra:3000,qty:1,requests:['Tanpa gula','No ice']},
+      {name:'Butterscotch',variant:'Regular',base:16000,extra:0,qty:1,requests:[]}
+    ],
+    total:59000
+  };
+
+  function decode(value){
+    const b64=value.replace(/-/g,'+').replace(/_/g,'/');
+    const bin=atob(b64);
+    const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+
+  function readOrder(){
+    const raw=new URLSearchParams(location.search).get('d');
+    if(!raw) return {order:null};
+    try{ return {order:decode(raw)}; }catch(error){ return {order:null,error}; }
+  }
+
+  function loadLogo(){
+    return new Promise(resolve=>{
+      const img=new Image();
+      img.onload=()=>{
+        try{
+          const size=240;
+          // crop ke emblem saja (teks vertikal di kiri logo tidak kebaca di kertas 58mm)
+          const sx=500, sy=40, sw=880, sh=880;
+          const c=document.createElement('canvas'); c.width=size; c.height=size;
+          const cx=c.getContext('2d');
+          cx.fillStyle='#fff'; cx.fillRect(0,0,size,size);
+          cx.drawImage(img,sx,sy,sw,sh,0,0,size,size);
+          const data=cx.getImageData(0,0,size,size);
+          const px=data.data;
+          let dark=0;
+          for(let i=0;i<px.length;i+=4){
+            const lum=0.299*px[i]+0.587*px[i+1]+0.114*px[i+2];
+            if(lum<128) dark++;
+          }
+          const invert=dark>px.length/4*0.5;
+          for(let i=0;i<px.length;i+=4){
+            const lum=0.299*px[i]+0.587*px[i+1]+0.114*px[i+2];
+            let v=lum<150?0:255;
+            if(invert) v=255-v;
+            px[i]=px[i+1]=px[i+2]=v; px[i+3]=255;
+          }
+          cx.putImageData(data,0,0);
+          resolve(c);
+        }catch(error){ resolve(null); }
+      };
+      img.onerror=()=>resolve(null);
+      img.src='assets/logo.jpeg';
+    });
+  }
+
+  function orderCode(order){
+    const d=new Date(order.ts||Date.now());
+    const stamp=String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+    const tail=(Number(order.ts)||Date.now()).toString(36).slice(-3).toUpperCase();
+    return 'KW-'+stamp+'-'+tail;
+  }
+
+  function formatDate(ts){
+    const text=new Date(ts||Date.now()).toLocaleString('id-ID',{
+      timeZone:'Asia/Jakarta',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'
+    });
+    return text.replace(/\u00a0/g,' ');
+  }
+
+  async function render(order){
+    const logo=await loadLogo();
+
+    const measure=document.createElement('canvas').getContext('2d');
+    const wrap=(text,font,maxWidth)=>{
+      measure.font=font;
+      const words=String(text==null?'':text).split(/\s+/).filter(Boolean);
+      const lines=[]; let line='';
+      words.forEach(word=>{
+        const test=line?line+' '+word:word;
+        if(measure.measureText(test).width<=maxWidth||!line) line=test;
+        else { lines.push(line); line=word; }
+      });
+      if(line) lines.push(line);
+      return lines.length?lines:[''];
+    };
+
+    // first pass: build draw operations with measured heights
+    const ops=[];
+    let y=14;
+    const text=(value,font,opts)=>{
+      const options=opts||{};
+      const lines=wrap(value,font,options.width==null?INNER:options.width);
+      const lineHeight=Math.round(fontSize(font)*1.35);
+      lines.forEach((line,index)=>{
+        ops.push({line,x:options.x==null?PAD:options.x,dy:y+(index*lineHeight),font,align:options.align||'left'});
+      });
+      y+=lines.length*lineHeight;
+    };
+    const gap=px=>{ y+=px; };
+    const rule=(before,after)=>{
+      y+=before==null?14:before;
+      ops.push({rule:true,dy:y});
+      y+=after==null?18:after;
+    };
+
+    if(logo){
+      const lw=96, lh=96;
+      ops.push({image:logo,dy:y,x:Math.round((W-lw)/2),w:lw,h:lh});
+      y+=lh+10;
+    }
+    text('KOPI KIWARI TIKULON',F(21,800),{align:'center',x:W/2});
+    text('TIKULON · SINCE 2025',F(10,600),{align:'center',x:W/2});
+    rule(10,24);
+
+    text('STRUK PESANAN',F(12,800),{align:'center',x:W/2});
+    gap(4);
+    ops.push({line:formatDate(order.ts),x:PAD,dy:y,font:F(11,400)});
+    ops.push({line:orderCode(order),x:W-PAD,dy:y,font:F(11,700),align:'right'});
+    y+=Math.round(11*1.35);
+    rule(8,22);
+
+    (order.items||[]).forEach((item,index)=>{
+      const qty=item.qty||1;
+      const base=item.base==null?0:item.base;
+      const extra=item.extra||0;
+      const name=item.name+(item.variant?' ('+item.variant+')':'');
+      text(name,F(15,700));
+      gap(3);
+      ops.push({amount:`${qty} x ${money(base)}`,amountValue:money(base*qty),font:F(12,400),dy:y});
+      y+=Math.round(12*1.35);
+      if(extra){
+        ops.push({amount:'Extra espresso shot',amountValue:'+'+money(extra*qty),font:F(11,400),dy:y});
+        y+=Math.round(11*1.35);
+      }
+      if(item.requests&&item.requests.length){
+        text('• '+item.requests.join(' · '),F(11,400),{x:PAD+4,width:INNER-4});
+      }
+      gap(index<(order.items.length-1)?14:6);
+    });
+
+    rule(12,26);
+    ops.push({amount:'TOTAL',amountValue:money(order.total),font:F(18,800),dy:y,strong:true});
+    y+=Math.round(18*1.35)+4;
+    text(order.payment||'-',F(12,400));
+    rule(20,24);
+
+    text('PENERIMA',F(10,800));
+    gap(8);
+    const kv=(label,value)=>{
+      if(!value) return;
+      const labelFont=F(11,700), valueFont=F(11,400), col=62;
+      const lines=wrap(value,valueFont,INNER-col);
+      ops.push({kvLabel:label,labelFont,dy:y});
+      lines.forEach((line,index)=>{
+        ops.push({line,x:PAD+col,dy:y+(index*Math.round(11*1.35)),font:valueFont,align:'left'});
+      });
+      y+=Math.max(Math.round(11*1.35),lines.length*Math.round(11*1.35));
+      y+=3;
+    };
+    kv('Nama',order.customer&&order.customer.name);
+    kv('WA',order.customer&&order.customer.phone);
+    kv('Alamat',order.customer&&order.customer.address);
+    kv('Catatan',order.customer&&order.customer.note);
+
+    rule(18,26);
+    text('Terima kasih sudah ngopi!',F(12,800),{align:'center',x:W/2});
+    text('Simpan struk ini sebagai bukti pesanan.',F(10,400),{align:'center',x:W/2});
+    gap(4);
+    text('WA 0819-1248-2655 · Kopi Kiwari Tikulon',F(10,700),{align:'center',x:W/2});
+    y+=20;
+
+    // second pass: paint
+    const height=Math.max(240,Math.ceil(y));
+    const out=document.createElement('canvas');
+    out.width=W; out.height=height;
+    const ctx=out.getContext('2d');
+    ctx.fillStyle='#fff'; ctx.fillRect(0,0,W,height);
+    ctx.fillStyle='#000'; ctx.textBaseline='alphabetic';
+
+    ops.forEach(op=>{
+      const yy=Math.round(op.dy);
+      if(op.rule){
+        ctx.save();
+        ctx.strokeStyle='#000'; ctx.lineWidth=1; ctx.setLineDash([4,5]);
+        ctx.beginPath(); ctx.moveTo(PAD,yy+.5); ctx.lineTo(W-PAD,yy+.5); ctx.stroke();
+        ctx.restore();
+        return;
+      }
+      if(op.image){
+        ctx.drawImage(op.image,op.x,yy,op.w,op.h);
+        return;
+      }
+      if(op.amount){
+        ctx.font=op.font;
+        ctx.textAlign='left'; ctx.fillText(op.amount,PAD,yy);
+        ctx.textAlign='right'; ctx.fillText(op.amountValue,W-PAD,yy);
+        return;
+      }
+      if(op.kvLabel){
+        ctx.font=op.labelFont; ctx.textAlign='left'; ctx.fillText(op.kvLabel,PAD,yy);
+        return;
+      }
+      ctx.font=op.font; ctx.textAlign=op.align||'left';
+      ctx.fillText(op.line,op.x,yy);
+    });
+
+    const target=document.getElementById('receipt');
+    target.width=W; target.height=height;
+    target.getContext('2d').drawImage(out,0,0);
+    target.dataset.ready='true';
+    return target;
+  }
+
+  const {order}=readOrder();
+  const data=order||sampleData;
+  if(!order){ document.querySelector('[data-sample-note]').hidden=false; }
+
+  const canvas=document.getElementById('receipt');
+  render(data).catch(()=>{});
+
+  document.querySelector('[data-download]').addEventListener('click',()=>{
+    if(canvas.dataset.ready!=='true') return;
+    const link=document.createElement('a');
+    link.download='struk-kiwari-'+orderCode(data).toLowerCase()+'.png';
+    link.href=canvas.toDataURL('image/png');
+    document.body.appendChild(link); link.click(); link.remove();
+  });
+  document.querySelector('[data-print]').addEventListener('click',()=>window.print());
+
+  const shareButton=document.querySelector('[data-share]');
+  const shareSupported=typeof navigator.canShare==='function'&&typeof File==='function';
+  if(shareSupported){
+    shareButton.hidden=false;
+    shareButton.addEventListener('click',()=>{
+      if(canvas.dataset.ready!=='true') return;
+      canvas.toBlob(blob=>{
+        if(!blob) return;
+        const file=new File([blob],'struk-kiwari-'+orderCode(data).toLowerCase()+'.png',{type:'image/png'});
+        if(navigator.canShare({files:[file]})){
+          navigator.share({files:[file],title:'Struk Kopi Kiwari Tikulon'}).catch(()=>{});
+        }else{
+          document.querySelector('[data-download]').click();
+        }
+      },'image/png');
+    });
+  }
+})();
+</script>
+</body>
+</html>
