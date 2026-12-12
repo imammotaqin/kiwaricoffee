@@ -206,6 +206,8 @@ em{font-style:normal;color:var(--orange)}
 .option-row.is-size{flex-wrap:nowrap}
 .option-row.is-size button{flex:1;padding-left:8px;padding-right:8px}
 .option-row button.active{background:var(--ink);color:var(--cream);border-color:var(--ink)}
+.option-row button:disabled{opacity:.45;color:var(--brown);text-decoration:line-through;cursor:not-allowed}
+.option-row button:disabled:hover{border-color:var(--line)}
 @media(max-width:639px){
   .option-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .option-row.is-size{grid-template-columns:repeat(2,minmax(0,1fr))}
