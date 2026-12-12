@@ -285,3 +285,19 @@ fieldset{border:0;padding:0;margin:14px 0}
 .cash-change.is-ok{color:#1f7a4d;font-weight:600}
 .cash-change.is-error{color:#a42616;font-weight:600}
 .qris-checkout{margin:16px 0;padding:12px;background:#fff;border:1px solid var(--line);text-align:center}.qris-checkout img{width:min(100%,220px);height:auto;margin:0 auto}.qris-checkout p{font-size:12px;color:var(--brown);margin:8px 0 0}.qris-download{margin:12px auto 0;min-height:42px;text-decoration:none}
+
+/* ---------- TikTok follow ---------- */
+.tiktok-follow{
+  position:fixed;left:16px;bottom:16px;z-index:40;
+  display:inline-flex;align-items:center;gap:10px;
+  padding:9px 13px;
+  background:var(--ink);color:var(--cream);
+  border-radius:100px;
+  box-shadow:0 10px 26px rgba(23,19,17,.28);
+  transition:transform .18s,background .18s;
+}
+.tiktok-follow:hover{transform:translateY(-2px);background:#000}
+.tiktok-follow svg{width:20px;height:20px;fill:currentColor;flex:none}
+.tiktok-follow-text{display:flex;flex-direction:column;line-height:1.1}
+.tiktok-follow-text small{font-size:9px;letter-spacing:.14em;text-transform:uppercase;opacity:.72}
+.tiktok-follow-text strong{font:600 13px/1.2 var(--sans);letter-spacing:.01em}
